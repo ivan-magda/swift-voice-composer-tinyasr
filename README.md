@@ -6,7 +6,7 @@ Add offline English, Russian and Ukrainian dictation to the [VoiceComposer panel
 
 Use Xcode 26 or later, iOS or iPadOS 16+, or native macOS 13+. The pinned [TinyASRSwift binary](https://github.com/cayde-6/TinyASRSwift/tree/706a0c8591e524e80a542babc6b07658ccfcd8cb) has no Mac Catalyst slice. Apps that use Apple Speech alone can keep their existing VoiceComposer dependency.
 
-Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/b8a262237dbeb3b040a1203f661d70173910d8c3) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
+Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/ca26df1df17fc51b3d347b055592117b6f526948) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
 
 Include `NSMicrophoneUsageDescription`. Sandboxed Mac apps need audio input and outgoing network connections for installation. TinyASR does not need Apple speech recognition permission.
 
