@@ -1,3 +1,56 @@
 # VoiceComposerTinyASR
 
-An optional on-device TinyASR engine for [VoiceComposer](https://github.com/ivan-magda/swift-voice-composer) and apps that use standalone dictation.
+Add offline English, Russian and Ukrainian dictation to the [VoiceComposer panel](https://github.com/ivan-magda/swift-voice-composer) or to your own editor. The first installation downloads model files. Audio stays on the device.
+
+## Add to your app
+
+Use Xcode 26 or later, iOS or iPadOS 16+, or native macOS 13+. The pinned [TinyASRSwift binary](https://github.com/cayde-6/TinyASRSwift/tree/706a0c8591e524e80a542babc6b07658ccfcd8cb) has no Mac Catalyst slice. Apps that use Apple Speech alone can keep their existing VoiceComposer dependency.
+
+Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/cce4f21748529fde0491a87c89589a741df71d5f) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
+
+Include `NSMicrophoneUsageDescription`. Sandboxed Mac apps need audio input and outgoing network connections for installation. TinyASR does not need Apple speech recognition permission.
+
+## Panel
+
+```swift
+import VoiceComposer
+import VoiceComposerTinyASR
+
+var configuration = VoiceComposerConfiguration()
+configuration.speechRecognition = .tinyASR()
+```
+
+The panel installs missing files on the first recording and shows progress. Select the engine after the user agrees to that download. To manage installation yourself, use the availability API below before presenting the panel.
+
+| Selection | Behavior |
+| --- | --- |
+| `.apple` | VoiceComposer's default. No TinyASR setup. |
+| `.tinyASR()` | Detect English, Russian or Ukrainian. |
+| `.tinyASR(languages: ["ru", "en"])` | Restrict detection to two languages. |
+| `.tinyASR(language: "ru")` | Fix Russian and skip the detector. |
+
+Automatic mode starts with the last confident language on this recognizer, the requested locale if eligible, or the first candidate. During the first five seconds TinyLID can change that choice. A switch replays buffered audio in memory and replaces the provisional transcript. A short take can use a weaker guess at stop without carrying it into the next take. Keep the same recognizer value to reuse the hint.
+
+Each take has one primary language. In mixed speech, names such as Xcode may be transcribed phonetically. An empty candidate list or an unsupported language returns `.unsupported`.
+
+## Your own editor
+
+```swift
+import VoiceComposerDictation
+import VoiceComposerTinyASR
+
+let recognition = SpeechRecognition.tinyASR()
+let availability = await DictationModel.availability(using: recognition)
+```
+
+Keep a `DictationSession` for the editor. Save the model from `.installed(let model)` or, after confirmation, request it from `.installationRequired(let installation)` with `try await installation.install()`. A pending installation can be checked with `await installation.availability()`. Checking and starting do not download files.
+
+Call `session.start(using: model)` on the microphone tap. Each revision replaces the entire dictated range. Use `session.stop()` to wait for the final words or `session.cancel()` to discard the take. When the session finishes, `session.detectedLocale` reports the selected language when available. The session creates no audio file.
+
+## Models
+
+The adapter downloads a [pinned revision](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) from Hugging Face. The shared language pack and Silero VAD total about 35.3 MB compressed. Automatic detection adds 3.9 MB for TinyLID. The installer checks SHA-256 before and after decompression and publishes each file atomically in the app's caches directory. The system can evict these files. Check availability again after `.modelNotInstalled`.
+
+## Verify
+
+Run `make check DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro'` with an installed simulator or `make test DESTINATION='platform=macOS'`. Tests use local fixtures and do not request microphone access or download models.
