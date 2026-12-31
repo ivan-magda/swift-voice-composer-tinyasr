@@ -29,7 +29,7 @@ The panel installs missing files on the first recording and shows progress. Sele
 | `.tinyASR(languages: ["ru", "en"])` | Restrict detection to two languages. |
 | `.tinyASR(language: "ru")` | Fix Russian and skip the detector. |
 
-Automatic mode starts with the last confident language on this recognizer, the requested locale if eligible, or the first candidate. You can pause before speaking. TinyLID checks the first few seconds of speech, skipping leading silence. A switch replays buffered audio in memory and replaces the provisional transcript. Detection stops after five seconds of speech or when the ten-second replay buffer fills, whichever comes first. A short take can use a weaker guess at stop without carrying it into the next take. Keep the same recognizer value to reuse the hint.
+Automatic mode starts with the last confident language on this recognizer, the requested locale if eligible, or the first candidate. You can pause before speaking. TinyLID checks the first few seconds of speech, skipping leading silence. While waiting for speech the detector retains two seconds of recent audio for delayed words. A switch replays buffered audio in memory and replaces the provisional transcript. Detection stops after five seconds of speech or when the ten-second replay buffer fills, whichever comes first. A short take can use a weaker guess at stop without carrying it into the next take. Keep the same recognizer value to reuse the hint.
 
 Each take has one primary language. In mixed speech, names such as Xcode may be transcribed phonetically. An empty candidate list or an unsupported language returns `.unsupported`.
 

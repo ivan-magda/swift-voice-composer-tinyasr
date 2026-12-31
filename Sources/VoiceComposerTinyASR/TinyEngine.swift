@@ -45,6 +45,11 @@ final class TinyEngine: Sendable {
       try Task.checkCancellation()
       let samples = try converter.convert(chunk)
 
+      // Let a new partial protect its audio before the language probe can trim silence.
+      let events = try stream.push(samples)
+      transcript.apply(events)
+      var revised = !events.isEmpty
+
       if let choice = try probe?.inspect(
         samples,
         atEnd: chunk == nil,
@@ -52,10 +57,8 @@ final class TinyEngine: Sendable {
       ) {
         try Task.checkCancellation()
         if choice.code != language {
-          stream = try model.makeStreamingRecognizer(language: choice.code)
-          transcript = TinyTranscript()
-          try replay(choice.prefix, into: stream, transcript: &transcript)
-          await progress.update(transcript.text)
+          (stream, transcript) = try restart(with: choice, currentBatch: samples)
+          revised = true
         }
 
         await progress.detected(choice.locale)
@@ -66,9 +69,7 @@ final class TinyEngine: Sendable {
       }
 
       try Task.checkCancellation()
-      let events = try stream.push(samples)
-      if !events.isEmpty {
-        transcript.apply(events)
+      if revised {
         await progress.update(transcript.text)
       }
 
@@ -86,18 +87,24 @@ final class TinyEngine: Sendable {
 // MARK: - Language changes
 
 extension TinyEngine {
-  private func replay(
-    _ prefix: ArraySlice<Float>,
-    into stream: StreamingRecognizer,
-    transcript: inout TinyTranscript
-  ) throws {
-    var remaining = prefix
+  private func restart(
+    with choice: LanguageProbe.Choice,
+    currentBatch: [Float]
+  ) throws -> (StreamingRecognizer, TinyTranscript) {
+    let stream = try model.makeStreamingRecognizer(language: choice.code)
+    var transcript = TinyTranscript()
+    var remaining = choice.prefix
+
     while !remaining.isEmpty {
       try Task.checkCancellation()
       let batch = remaining.prefix(TinyConverter.sampleRate / 4)
       transcript.apply(try stream.push(Array(batch)))
       remaining = remaining.dropFirst(batch.count)
     }
+
+    try Task.checkCancellation()
+    transcript.apply(try stream.push(currentBatch))
+    return (stream, transcript)
   }
 }
 

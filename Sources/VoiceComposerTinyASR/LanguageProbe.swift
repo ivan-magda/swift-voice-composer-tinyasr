@@ -17,6 +17,8 @@ struct LanguageProbe {
   private let locales: [Locale]
 
   private static let rate = TinyConverter.sampleRate
+  // VAD can miss a short word. Keep it through the first two seconds of decoder latency.
+  private static let preRoll = 2 * rate
   private static let replayLimit = 10 * rate
 
   private var prefix: [Float] = []
@@ -48,9 +50,8 @@ struct LanguageProbe {
     // Count speech with the same Silero model as TinyLID. Keep raw PCM for the replay.
     let spoken = try detector.speechCount(in: prefix)
     keepBeginning = keepBeginning || spoken > 0
-    if !keepBeginning && !atEnd {
-      // A syllable at the boundary might still be too short for the VAD.
-      prefix = Array(prefix.suffix(Self.rate / 2))
+    if !keepBeginning, !atEnd, prefix.count > Self.preRoll {
+      prefix = Array(prefix.suffix(Self.preRoll))
     }
 
     // Bound the cost of rescanning pauses and replaying an uncertain take.

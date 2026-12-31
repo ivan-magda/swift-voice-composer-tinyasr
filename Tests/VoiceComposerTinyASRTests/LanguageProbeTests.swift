@@ -60,6 +60,28 @@ struct LanguageProbeTests {
     #expect(result.prefix.filter { $0 != 0 }.count == 6400)
   }
 
+  @Test func aShortFirstWordSurvivesUntilTheRecognizerReportsIt() throws {
+    // given
+    var probe = LanguageProbe(detector: ScriptedDetector(), locales: locales)
+    for _ in 0..<2 {
+      _ = try probe.inspect(speech, atEnd: false)
+    }
+
+    // Voice activity ignores this 200 ms word. Its first partial arrives after the first scan.
+    for _ in 0..<8 {
+      _ = try probe.inspect(silence, atEnd: false)
+    }
+
+    // when
+    _ = try probe.inspect(silence, atEnd: false, hasWords: true)
+    let final = try probe.inspect(Array(repeating: 0.2, count: 8000), atEnd: true)
+    let choice = try #require(final)
+
+    // then
+    #expect(choice.prefix.starts(with: speech + speech))
+    #expect(choice.prefix.count == 11 * 1600)
+  }
+
   @Test func earlyWordsRemainInTheReplayWhenVoiceActivityIsUncertain() throws {
     // given
     var probe = LanguageProbe(detector: ScriptedDetector(), locales: locales)
