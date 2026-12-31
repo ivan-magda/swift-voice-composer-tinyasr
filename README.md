@@ -6,7 +6,7 @@ Add offline English, Russian and Ukrainian dictation to the [VoiceComposer panel
 
 Use Xcode 26 or later, iOS or iPadOS 16+, or native macOS 13+. The pinned [TinyASRSwift binary](https://github.com/cayde-6/TinyASRSwift/tree/706a0c8591e524e80a542babc6b07658ccfcd8cb) has no Mac Catalyst slice. Apps that use Apple Speech alone can keep their existing VoiceComposer dependency.
 
-Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/cce4f21748529fde0491a87c89589a741df71d5f) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
+Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/eecf4b0e6d20560225be9c80b7ce78fe281af3e2) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
 
 Include `NSMicrophoneUsageDescription`. Sandboxed Mac apps need audio input and outgoing network connections for installation. TinyASR does not need Apple speech recognition permission.
 
@@ -45,7 +45,7 @@ let availability = await DictationModel.availability(using: recognition)
 
 Keep a `DictationSession` for the editor. Save the model from `.installed(let model)` or, after confirmation, request it from `.installationRequired(let installation)` with `try await installation.install()`. A pending installation can be checked with `await installation.availability()`. Checking and starting do not download files.
 
-Call `session.start(using: model)` on the microphone tap. Each revision replaces the entire dictated range. Use `session.stop()` to wait for the final words or `session.cancel()` to discard the take. When the session finishes, `session.detectedLocale` reports the selected language when available. The session creates no audio file.
+Call `session.start(using: model)` on the microphone tap. Each revision replaces the entire dictated range. Use `session.stop()` to wait for the final words or `session.cancel()` to discard the take. When the session finishes, `session.detectedLocale` reports a fixed selection or a language identified in this take. It stays nil if automatic mode used only its starting hint. The session creates no audio file.
 
 ## Models
 
