@@ -16,7 +16,7 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/ivan-magda/swift-voice-composer.git",
-      revision: "fac5a65427d694b91e5b0155831a9f877d4acc91"
+      revision: "d101a8acd18f294bb714b299d1f3faa8c2eda9d7"
     ),
     .package(
       url: "https://github.com/cayde-6/TinyASRSwift.git",
