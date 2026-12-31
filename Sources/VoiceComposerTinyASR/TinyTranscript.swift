@@ -5,6 +5,10 @@ struct TinyTranscript {
   private var committed: [Word] = []
   private var partial: [Word] = []
 
+  var hasWords: Bool {
+    !committed.isEmpty || !partial.isEmpty
+  }
+
   var text: String {
     Word.render(committed + partial)
   }

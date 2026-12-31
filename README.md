@@ -6,7 +6,7 @@ Add offline English, Russian and Ukrainian dictation to the [VoiceComposer panel
 
 Use Xcode 26 or later, iOS or iPadOS 16+, or native macOS 13+. The pinned [TinyASRSwift binary](https://github.com/cayde-6/TinyASRSwift/tree/706a0c8591e524e80a542babc6b07658ccfcd8cb) has no Mac Catalyst slice. Apps that use Apple Speech alone can keep their existing VoiceComposer dependency.
 
-Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/3a3ae24ce336444769992a5e72e7d8a97882f7fa) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
+Add this package and the matching [VoiceComposer revision](https://github.com/ivan-magda/swift-voice-composer/commit/fac5a65427d694b91e5b0155831a9f877d4acc91) to Xcode. While the integration is in review, select the `feature/tinyasr` branch here. Link `VoiceComposerTinyASR` plus either `VoiceComposer` for the panel or `VoiceComposerDictation` for your own editor.
 
 Include `NSMicrophoneUsageDescription`. Sandboxed Mac apps need audio input and outgoing network connections for installation. TinyASR does not need Apple speech recognition permission.
 
@@ -29,7 +29,7 @@ The panel installs missing files on the first recording and shows progress. Sele
 | `.tinyASR(languages: ["ru", "en"])` | Restrict detection to two languages. |
 | `.tinyASR(language: "ru")` | Fix Russian and skip the detector. |
 
-Automatic mode starts with the last confident language on this recognizer, the requested locale if eligible, or the first candidate. During the first five seconds TinyLID can change that choice. A switch replays buffered audio in memory and replaces the provisional transcript. A short take can use a weaker guess at stop without carrying it into the next take. Keep the same recognizer value to reuse the hint.
+Automatic mode starts with the last confident language on this recognizer, the requested locale if eligible, or the first candidate. You can pause before speaking. TinyLID checks the first few seconds of speech, skipping leading silence. A switch replays buffered audio in memory and replaces the provisional transcript. Detection stops after five seconds of speech or when the ten-second replay buffer fills, whichever comes first. A short take can use a weaker guess at stop without carrying it into the next take. Keep the same recognizer value to reuse the hint.
 
 Each take has one primary language. In mixed speech, names such as Xcode may be transcribed phonetically. An empty candidate list or an unsupported language returns `.unsupported`.
 

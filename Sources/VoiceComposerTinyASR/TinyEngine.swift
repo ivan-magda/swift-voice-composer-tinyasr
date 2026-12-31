@@ -45,7 +45,11 @@ final class TinyEngine: Sendable {
       try Task.checkCancellation()
       let samples = try converter.convert(chunk)
 
-      if let choice = try probe?.inspect(samples, atEnd: chunk == nil) {
+      if let choice = try probe?.inspect(
+        samples,
+        atEnd: chunk == nil,
+        hasWords: transcript.hasWords
+      ) {
         try Task.checkCancellation()
         if choice.code != language {
           stream = try model.makeStreamingRecognizer(language: choice.code)
@@ -97,71 +101,10 @@ extension TinyEngine {
   }
 }
 
-private struct LanguageProbe {
-  struct Choice {
-    let locale: Locale
-    let code: String
-    let prefix: ArraySlice<Float>
-    let confirmed: Bool
-  }
-
-  private let detector: LanguageDetector
-  private let locales: [Locale]
-
-  private var prefix: [Float] = []
-  private var checks: [(seconds: Int, confidence: Float)] = [(1, 0.85), (2, 0.75), (5, 0.60)]
-
-  init(detector: LanguageDetector, locales: [Locale]) {
-    self.detector = detector
-    self.locales = locales
-  }
-
-  mutating func inspect(_ samples: [Float], atEnd: Bool) throws -> Choice? {
-    guard let last = checks.last else {
-      return nil
-    }
-
-    // Only switch while we can replay the entire prefix. A batch may span several checks.
-    let previous = prefix.count
-    let limit = last.seconds * TinyConverter.sampleRate
-    prefix += samples.prefix(limit - previous)
-    let duration = prefix.count / TinyConverter.sampleRate
-    guard let due = checks.lastIndex(where: { atEnd || $0.seconds <= duration }) else {
-      return nil
-    }
-
-    // A short clip can use a weaker final guess without teaching it to the next take.
-    let minimum: Float = atEnd ? 0.40 : checks[due].confidence
-    checks.removeFirst(due + 1)
-    defer {
-      if checks.isEmpty {
-        prefix = []
-      }
-    }
-
-    let candidates = locales.compactMap { $0.language.languageCode?.identifier }
-    let guess = try detector.identify(prefix, candidates: candidates.joined(separator: ","))
-    guard let guess, guess.confidence >= minimum,
-      let locale = locales.first(where: { $0.language.languageCode?.identifier == guess.code })
-    else {
-      return nil
-    }
-
-    // The caller pushes the current batch exactly once, after any replay.
-    checks = []
-    return Choice(
-      locale: locale,
-      code: guess.code,
-      prefix: prefix.prefix(previous),
-      confirmed: guess.confidence >= 0.60
-    )
-  }
-}
-
 // MARK: - TinyLID
 
 // tinylid.h permits sharing the configured model. The handle stays private and immutable.
-private final class LanguageDetector: @unchecked Sendable {
+private final class LanguageDetector: LanguageIdentifying, @unchecked Sendable {
   private let handle: OpaquePointer
 
   init(url: URL, vad: URL) throws {
@@ -181,6 +124,20 @@ private final class LanguageDetector: @unchecked Sendable {
 
   deinit {
     tinylid_free(handle)
+  }
+
+  func speechCount(in samples: [Float]) throws -> Int {
+    guard !samples.isEmpty else {
+      return 0
+    }
+
+    var speech = [Float](repeating: 0, count: samples.count)
+    let count = tinylid_speech(handle, samples, samples.count, &speech)
+    guard count >= 0 else {
+      throw TinyASRError.native("TinyLID failed to find speech.")
+    }
+
+    return Int(count)
   }
 
   func identify(
