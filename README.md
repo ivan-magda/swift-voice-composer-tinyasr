@@ -61,3 +61,7 @@ The adapter downloads a [pinned revision](https://huggingface.co/TelegramMesseng
 ## Verify
 
 Run `make check DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro'` with an installed simulator or `make test DESTINATION='platform=macOS'`. Tests use local fixtures and do not request microphone access or download models.
+
+## License
+
+[MIT](LICENSE) for this package. TinyASRSwift and its bundled TinyASR runtime are licensed under Apache 2.0. If you distribute an app that uses them, include the [LICENSE](https://github.com/cayde-6/TinyASRSwift/blob/706a0c8591e524e80a542babc6b07658ccfcd8cb/LICENSE) and the attribution notices from the [NOTICE](https://github.com/cayde-6/TinyASRSwift/blob/706a0c8591e524e80a542babc6b07658ccfcd8cb/NOTICE), for example on an acknowledgements screen.
